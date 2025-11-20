@@ -7,14 +7,15 @@ import {
   SafeAreaView,
   TouchableOpacity,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Card } from '@/components/Card';
 import { Colors, Spacing, Typography } from '@/constants/Theme';
 import { storage } from '@/utils/storage';
 import { StorageKeys } from '@/constants/StorageKeys';
 import { Activity } from '@/types';
-import { addFlowerToGarden, getRandomFlowerEmoji, updateStreak } from '@/utils/gardenHelpers';
 
 export default function PlayScreen() {
+  const router = useRouter();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [spicyEnabled, setSpicyEnabled] = useState(false);
 
@@ -71,27 +72,19 @@ export default function PlayScreen() {
     }
   };
 
-  const handleActivityPress = async (activity: Activity) => {
-    // Mark activity as completed and add flower to garden
-    if (!activity.completed) {
-      // Add flower to garden
-      const flowerType = getRandomFlowerEmoji();
-      await addFlowerToGarden(flowerType);
-      
-      // Update streak
-      await updateStreak();
-      
-      // Mark activity as completed
-      const updatedActivities = activities.map((a) =>
-        a.id === activity.id ? { ...a, completed: true } : a
-      );
-      setActivities(updatedActivities);
-      
-      // Reload activities to show updated state
-      loadActivities();
-    } else {
-      // Navigate to activity detail screen if already completed
-      console.log('Activity already completed:', activity);
+  const handleActivityPress = (activity: Activity) => {
+    // Navigate to the appropriate game screen
+    const gameRoutes: Record<string, string> = {
+      'question': '/game/question',
+      'photo': '/game/photo',
+      'draw': '/game/draw',
+      'thumb-kiss': '/game/thumb-kiss',
+      'card-game': '/game/card-game',
+    };
+
+    const route = gameRoutes[activity.type];
+    if (route) {
+      router.push(route as any);
     }
   };
 

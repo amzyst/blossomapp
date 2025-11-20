@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Colors, Spacing } from '@/constants/Theme';
+import { Colors, Spacing, Typography } from '@/constants/Theme';
 import { StreakData, GardenData } from '@/types';
 import { PlantSVG } from './PlantSVG';
 
@@ -123,6 +123,19 @@ export const GrowingPlant: React.FC<GrowingPlantProps> = ({
     progressToNext = 100; // Mature stage
   }
 
+  // Calculate overall growth progress (0-100%)
+  const getOverallProgress = () => {
+    if (stage === 'mature') return 100;
+    if (stage === 'seed') return (currentScore / 3) * 16.67;
+    if (stage === 'sprout') return 16.67 + ((currentScore - 3) / (15 - 3)) * 16.67;
+    if (stage === 'small') return 33.34 + ((currentScore - 15) / (35 - 15)) * 16.67;
+    if (stage === 'growing') return 50 + ((currentScore - 35) / (60 - 35)) * 16.67;
+    if (stage === 'blooming') return 66.67 + ((currentScore - 60) / (100 - 60)) * 33.33;
+    return 0;
+  };
+
+  const overallProgress = getOverallProgress();
+
   return (
     <View style={styles.container}>
       <View style={styles.plantContainer}>
@@ -135,19 +148,77 @@ export const GrowingPlant: React.FC<GrowingPlantProps> = ({
         <Text style={styles.stageName}>{stageConfig.name}</Text>
         <Text style={styles.stageDescription}>{stageConfig.description}</Text>
         
-        {stage !== 'mature' && (
-          <View style={styles.progressContainer}>
+        {/* Overall Growth Progress Bar */}
+        <View style={styles.overallProgressContainer}>
+          <View style={styles.progressBarHeader}>
+            <Text style={styles.progressLabel}>Growth Progress</Text>
+            <View style={styles.progressPercentageContainer}>
+              <Text style={styles.progressPercentage}>{Math.round(overallProgress)}%</Text>
+            </View>
+          </View>
+          <View style={styles.progressBarWrapper}>
             <View style={styles.progressBar}>
               <View
                 style={[
                   styles.progressFill,
+                  { width: `${Math.min(overallProgress, 100)}%` },
+                ]}
+              />
+            </View>
+            <View style={styles.stageMarkers}>
+              <View style={styles.markerContainer}>
+                <View style={[styles.marker, overallProgress >= 0 && styles.markerActive]}>
+                  <Text style={styles.markerText}>🌱</Text>
+                </View>
+                <Text style={styles.markerLabel}>Seed</Text>
+              </View>
+              <View style={styles.markerContainer}>
+                <View style={[styles.marker, overallProgress >= 16.67 && styles.markerActive]}>
+                  <Text style={styles.markerText}>🌿</Text>
+                </View>
+                <Text style={styles.markerLabel}>Sprout</Text>
+              </View>
+              <View style={styles.markerContainer}>
+                <View style={[styles.marker, overallProgress >= 33.34 && styles.markerActive]}>
+                  <Text style={styles.markerText}>🌱</Text>
+                </View>
+                <Text style={styles.markerLabel}>Small</Text>
+              </View>
+              <View style={styles.markerContainer}>
+                <View style={[styles.marker, overallProgress >= 50 && styles.markerActive]}>
+                  <Text style={styles.markerText}>🌳</Text>
+                </View>
+                <Text style={styles.markerLabel}>Growing</Text>
+              </View>
+              <View style={styles.markerContainer}>
+                <View style={[styles.marker, overallProgress >= 66.67 && styles.markerActive]}>
+                  <Text style={styles.markerText}>🌸</Text>
+                </View>
+                <Text style={styles.markerLabel}>Bloom</Text>
+              </View>
+              <View style={styles.markerContainer}>
+                <View style={[styles.marker, overallProgress >= 100 && styles.markerActive]}>
+                  <Text style={styles.markerText}>🌺</Text>
+                </View>
+                <Text style={styles.markerLabel}>Mature</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {stage !== 'mature' && (
+          <View style={styles.nextStageContainer}>
+            <Text style={styles.nextStageText}>
+              {Math.round(progressToNext)}% to {getNextStageName(stage)}
+            </Text>
+            <View style={styles.nextStageProgressBar}>
+              <View
+                style={[
+                  styles.nextStageProgressFill,
                   { width: `${Math.min(progressToNext, 100)}%` },
                 ]}
               />
             </View>
-            <Text style={styles.progressText}>
-              {Math.round(progressToNext)}% to next stage
-            </Text>
           </View>
         )}
         
@@ -168,6 +239,18 @@ export const GrowingPlant: React.FC<GrowingPlantProps> = ({
       </View>
     </View>
   );
+};
+
+const getNextStageName = (currentStage: PlantStage): string => {
+  const stageNames: Record<PlantStage, string> = {
+    seed: 'Sprout',
+    sprout: 'Small Flower',
+    small: 'Growing Flower',
+    growing: 'Blooming',
+    blooming: 'Mature Garden',
+    mature: 'Complete',
+  };
+  return stageNames[currentStage] || 'Next Stage';
 };
 
 const styles = StyleSheet.create({
@@ -203,26 +286,109 @@ const styles = StyleSheet.create({
     color: Colors.textLight,
     marginBottom: Spacing.md,
   },
-  progressContainer: {
+  overallProgressContainer: {
     width: '100%',
     paddingHorizontal: Spacing.md,
+    marginBottom: Spacing.lg,
+    backgroundColor: Colors.backgroundLight,
+    borderRadius: 12,
+    padding: Spacing.md,
+  },
+  progressBarHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: Spacing.md,
+  },
+  progressLabel: {
+    ...Typography.h3,
+    color: Colors.text,
+    fontWeight: '600',
+  },
+  progressPercentageContainer: {
+    backgroundColor: Colors.primary + '20',
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: 12,
+  },
+  progressPercentage: {
+    ...Typography.body,
+    color: Colors.primary,
+    fontWeight: '700',
+    fontSize: 16,
+  },
+  progressBarWrapper: {
+    position: 'relative',
   },
   progressBar: {
-    height: 8,
+    height: 16,
     backgroundColor: Colors.border,
-    borderRadius: 4,
+    borderRadius: 8,
     overflow: 'hidden',
-    marginBottom: Spacing.xs,
+    marginBottom: Spacing.lg,
   },
   progressFill: {
     height: '100%',
     backgroundColor: Colors.primary,
-    borderRadius: 4,
+    borderRadius: 8,
   },
-  progressText: {
-    fontSize: 12,
+  stageMarkers: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.xs,
+    marginTop: Spacing.xs,
+  },
+  markerContainer: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  marker: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    opacity: 0.4,
+    marginBottom: Spacing.xs,
+  },
+  markerActive: {
+    backgroundColor: Colors.primary + '30',
+    opacity: 1,
+    transform: [{ scale: 1.15 }],
+    borderWidth: 2,
+    borderColor: Colors.primary,
+  },
+  markerText: {
+    fontSize: 18,
+  },
+  markerLabel: {
+    ...Typography.caption,
+    color: Colors.textLight,
+    fontSize: 10,
+    textAlign: 'center',
+  },
+  nextStageContainer: {
+    width: '100%',
+    paddingHorizontal: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  nextStageText: {
+    ...Typography.bodySmall,
     color: Colors.textLight,
     textAlign: 'center',
+    marginBottom: Spacing.xs,
+  },
+  nextStageProgressBar: {
+    height: 6,
+    backgroundColor: Colors.border,
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
+  nextStageProgressFill: {
+    height: '100%',
+    backgroundColor: Colors.primary + '80',
+    borderRadius: 3,
   },
   statsContainer: {
     flexDirection: 'row',

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView, Dimensions } from 'react-native';
+import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
 import { GrassBackground } from './GrassBackground';
 import { FlowerImage } from './FlowerImage';
 import { GardenData } from '@/types';
@@ -9,48 +9,61 @@ interface GardenViewProps {
   gardenData: GardenData;
 }
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const GARDEN_HEIGHT = 300;
 
 export const GardenView: React.FC<GardenViewProps> = ({ gardenData }) => {
+  const [containerWidth, setContainerWidth] = React.useState(0);
+
+  const handleLayout = (event: LayoutChangeEvent) => {
+    const { width } = event.nativeEvent.layout;
+    setContainerWidth(width);
+  };
+
   // Calculate positions for flowers in the garden - centered and evenly spaced
-  const getFlowerPosition = (index: number, total: number) => {
-    if (total === 0) return { x: 0, y: 0 };
+  const getFlowerPosition = (index: number, total: number, width: number) => {
+    if (total === 0 || width === 0) return { x: 0, y: 0 };
     
     // Arrange flowers in a grid-like pattern, centered
     const cols = Math.ceil(Math.sqrt(total));
+    const rows = Math.ceil(total / cols);
     const col = index % cols;
     const row = Math.floor(index / cols);
     
-    const flowerSize = 80; // Base flower size
-    const padding = 20;
-    const availableWidth = SCREEN_WIDTH - (padding * 2);
-    const availableHeight = GARDEN_HEIGHT - (padding * 2);
+    const flowerSize = 50; // Base flower size
+    const containerHeight = GARDEN_HEIGHT;
     
-    const spacingX = availableWidth / (cols + 1);
-    const spacingY = availableHeight / (Math.ceil(total / cols) + 1);
+    // Calculate spacing between flowers
+    const spacingX = cols > 1 ? (width - (cols * flowerSize)) / (cols - 1) : 0;
+    const spacingY = rows > 1 ? (containerHeight - (rows * flowerSize)) / (rows - 1) : 0;
     
-    // Center the grid
-    const x = padding + spacingX * (col + 1);
-    const y = padding + spacingY * (row + 1);
+    // Calculate total grid dimensions
+    const totalGridWidth = (cols * flowerSize) + (spacingX * (cols - 1));
+    const totalGridHeight = (rows * flowerSize) + (spacingY * (rows - 1));
+    
+    // Center the grid - start position is the center minus half the grid size
+    const startX = (width - totalGridWidth) / 2 + flowerSize / 2;
+    const startY = (containerHeight - totalGridHeight) / 2 + flowerSize / 2;
+    
+    // Calculate position for this specific flower
+    const x = startX + col * (flowerSize + spacingX);
+    const y = startY + row * (flowerSize + spacingY);
     
     return { x, y };
   };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onLayout={handleLayout}>
       <GrassBackground height={GARDEN_HEIGHT}>
         <View style={styles.flowersContainer}>
           {gardenData.flowers.map((flower, index) => {
-            const position = getFlowerPosition(index, gardenData.flowers.length);
+            const position = getFlowerPosition(index, gardenData.flowers.length, containerWidth);
             return (
               <FlowerImage
                 key={flower.id}
                 type={flower.type}
-                size={80 + (index % 3) * 15} // Larger flowers, 80-110px
+                size={50} // Consistent size for all flowers
                 x={position.x}
                 y={position.y}
-                color={flower.color} // Use the pastel color stored with the flower
               />
             );
           })}
