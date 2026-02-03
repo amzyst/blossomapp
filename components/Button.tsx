@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   ViewStyle,
   TextStyle,
+  StyleProp,
 } from 'react-native';
 import { Colors, Spacing, Typography, BorderRadius } from '@/constants/Theme';
 
@@ -16,7 +17,7 @@ interface ButtonProps {
   size?: 'small' | 'medium' | 'large';
   disabled?: boolean;
   loading?: boolean;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -28,13 +29,13 @@ export const Button: React.FC<ButtonProps> = ({
   loading = false,
   style,
 }) => {
-  const buttonStyle: ViewStyle[] = [
+  const buttonStyle: StyleProp<ViewStyle> = [
     styles.button,
     styles[`button_${variant}`],
     styles[`button_${size}`],
     disabled && styles.buttonDisabled,
     style,
-  ];
+  ].filter(Boolean) as StyleProp<ViewStyle>;
 
   const textStyle: TextStyle[] = [
     styles.text,

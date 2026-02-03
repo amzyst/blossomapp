@@ -16,7 +16,7 @@ export const FlowerSVG: React.FC<FlowerSVGProps> = ({
   y = 0,
 }) => {
   // Map flower types to different SVG designs
-  const flowerDesigns: Record<string, JSX.Element> = {
+  const flowerDesigns: Record<string, React.ReactElement> = {
     '🌸': <CherryBlossom />,
     '🌺': <Hibiscus />,
     '🌻': <Sunflower />,
